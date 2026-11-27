@@ -13,39 +13,30 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,
 header{background:var(--navy);color:#fff;padding:22px 16px 70px;text-align:center}
 header h1{margin:0;font-size:24px;line-height:1.1}
 header p{margin:4px 0 0;color:#C9D1E3;font-size:14px}
-main{max-width:720px;margin:-52px auto 32px;padding:0 12px;display:grid;gap:14px}
+main{max-width:640px;margin:-52px auto 32px;padding:0 12px;display:grid;gap:14px}
 .card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(16,24,40,.08)}
-.btn{appearance:none;border:0;border-radius:12px;min-height:56px;padding:0 18px;font-weight:700;font-size:17px;font-family:inherit;cursor:pointer;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none}
-.btn.go{background:#2F8F46}
-.btn.small{min-height:44px;font-size:15px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
-#status{margin:10px 0 0;text-align:center;color:var(--mute);font-size:15px}
-#status:empty{display:none}
-.photo{position:relative;border-radius:10px;overflow:hidden;background:#000;touch-action:manipulation}
-.photo canvas{display:block;width:100%;height:auto;cursor:crosshair}
+h2{margin:0 0 6px;font-size:18px}
 .hint{margin:0 0 10px;font-size:14px;color:var(--mute)}
-#photos{display:grid;gap:12px}
+.btn{appearance:none;border:0;border-radius:12px;min-height:56px;padding:0 18px;font-weight:700;font-size:17px;font-family:inherit;cursor:pointer;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;width:100%}
+.btn.go{background:#2F8F46}
+.btn.small{min-height:48px;font-size:16px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .coin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
-.coin:last-child{border-bottom:0}
+.coin:last-of-type{border-bottom:0}
 .sw{width:26px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
 .nm{font-weight:600}.nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .step{display:flex;align-items:center;gap:4px}
 .step button{width:40px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:20px;cursor:pointer}
 .step input{width:60px;height:44px;text-align:center;font-weight:700;font-size:17px;font-family:inherit;border:1.5px solid var(--line);border-radius:10px;color:var(--ink)}
 .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:12px;border-top:2px solid var(--navy)}
-.tot b{font-size:26px}
-.sheet{position:fixed;inset:auto 0 0 0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:16px 16px calc(16px + env(safe-area-inset-bottom));z-index:10}
-.sheet h3{margin:0 0 10px;font-size:17px}
-.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.chips button{min-height:52px;border-radius:10px;border:2px solid transparent;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;color:#1F2A44}
-.chips button.guess{border-color:#1F2A44}
-.sheet .btn.small{margin-top:10px}
-#dlmsg{margin:10px 0 0;text-align:center;font-size:14px;color:var(--mute)}
-#dlmsg:empty{display:none}
-#dlmsg a{color:#3B7DD8;font-weight:600}
-#gem summary{cursor:pointer;font-weight:600;min-height:28px}
-#gemKey{width:100%;height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;font-family:inherit}
-.row2{display:flex;gap:10px}.row2 .btn{flex:1}
+.tot b{font-size:26px;white-space:nowrap}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:12px}
+#thumbs:empty{display:none}
+.th{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--line)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;cursor:pointer}
+#msg{margin:10px 0 0;text-align:center;font-size:14px;color:var(--mute)}
+#msg:empty{display:none}
+#msg a{color:#3B7DD8;font-weight:600}
 </style>
 </head>
 <body>
@@ -55,238 +46,125 @@ main{max-width:720px;margin:-52px auto 32px;padding:0 12px;display:grid;gap:14px
 </header>
 <main>
   <section class="card">
-    <label class="btn" id="imp" for="file">Importer les photos</label>
-    <input id="file" type="file" accept="image/*" multiple hidden>
-    <p id="status" aria-live="polite"></p>
-  </section>
-
-  <section class="card" id="review" hidden>
-    <p class="hint">Chaque point = un rouleau compté. Touche un point pour l'enlever, touche un rouleau oublié pour l'ajouter. Les rouleaux blancs (1 ct) et gris (2 cts) sont estimés d'après la surface : vérifie surtout ceux-là.</p>
-    <div id="photos"></div>
-    <button class="btn small" id="undo" style="margin-top:12px" hidden>Annuler le dernier changement</button>
-  </section>
-
-  <section class="card" id="sum" hidden>
+    <h2>Rouleaux</h2>
+    <p class="hint">Nombre de rouleaux pour chaque pièce.</p>
     <div id="coins"></div>
     <div class="tot"><span>Total</span><b id="total">0,00 €</b></div>
   </section>
 
-  <details class="card" id="gem">
-    <summary>Comptage par Gemini : <span id="gemState"></span></summary>
-    <p class="hint" style="margin-top:10px">Colle ta clé API Gemini (Google AI Studio). Elle reste seulement sur ce téléphone. Sans clé, l'appli compte avec la détection des couleurs.</p>
-    <input id="gemKey" type="password" autocomplete="off" placeholder="Clé API Gemini" aria-label="Clé API Gemini">
-    <div class="row2" style="margin-top:10px">
-      <button class="btn small" id="gemSave" type="button">Enregistrer</button>
-      <button class="btn small" id="gemDel" type="button">Supprimer</button>
-    </div>
-  </details>
+  <section class="card">
+    <h2>Photos</h2>
+    <p class="hint">Elles sont ajoutées à la fin du PDF, une par page.</p>
+    <label class="btn small" for="file">Ajouter des photos</label>
+    <input id="file" type="file" accept="image/*" multiple hidden>
+    <div id="thumbs"></div>
+  </section>
 
-  <section class="card" id="dlcard" hidden>
+  <section class="card">
     <button class="btn go" id="dl">Télécharger le PDF</button>
-    <p id="dlmsg"></p>
+    <p id="msg" aria-live="polite"></p>
   </section>
 </main>
 
-<div class="sheet" id="sheet" hidden>
-  <h3>Quel rouleau ajouter ?</h3>
-  <div class="chips" id="chips"></div>
-  <button class="btn small" id="cancel">Annuler</button>
-</div>
-
-<script src="detect.js?v=2"></script>
-<script src="pdf.js?v=2"></script>
-<script src="gemini.js?v=1"></script>
+<script src="pdf.js?v=3"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const COINS = CashPdf.COINS;
-const COL = Object.fromEntries(COINS.map(c => [c.k, c.col]));
-const SHORT = {"0.01":"1 ct","0.02":"2 cts","0.05":"5 cts","0.10":"10 cts","0.20":"20 cts","0.50":"50 cts","1":"1 €","2":"2 €"};
-let photos = [];            // {cv, img, markers:[{x,y,coin}]}
-let adjust = {};            // corrections faites avec − / +
-let history = [];
-let pending = null;         // ajout en attente {p, x, y}
+const counts = Object.fromEntries(COINS.map(c => [c.k, 0]));
+const photos = [];   // {file, url}
+const id = k => k.replace(".", "_");
 
-const markerCount = k => photos.reduce((a, p) => a + p.markers.filter(m => m.coin === k).length, 0);
-const counts = () => Object.fromEntries(COINS.map(c => [c.k, Math.max(0, markerCount(c.k) + (adjust[c.k] || 0))]));
-
-/* ---------- import ---------- */
-function loadImage(file) {
-  return new Promise((res, rej) => {
-    const img = new Image();
-    img.onload = () => res(img);
-    img.onerror = () => rej(new Error("image"));
-    img.src = URL.createObjectURL(file);
-  });
-}
-$("file").addEventListener("change", async e => {
-  const files = Array.from(e.target.files); e.target.value = "";
-  if (!files.length) return;
-  $("imp").setAttribute("aria-disabled", "true");
-  photos = []; adjust = {}; history = []; $("photos").innerHTML = "";
-  let usedGemini = 0, gemError = "";
-  try {
-    for (let i = 0; i < files.length; i++) {
-      $("status").textContent = "Analyse de la photo " + (i + 1) + " sur " + files.length + "…";
-      await new Promise(r => setTimeout(r, 30));
-      const img = await loadImage(files[i]);
-      const s = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
-      const cv = document.createElement("canvas");
-      cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
-      const g = cv.getContext("2d"); g.drawImage(img, 0, 0, cv.width, cv.height);
-      const data = g.getImageData(0, 0, cv.width, cv.height);
-      let markers = null;
-      if (GeminiCount.getKey()) {
-        $("status").textContent = "Gemini compte la photo " + (i + 1) + " sur " + files.length + "…";
-        try {
-          markers = (await GeminiCount.count(img)).map(m => ({x: m.x * cv.width, y: m.y * cv.height, coin: m.coin}));
-          usedGemini++;
-        } catch (err) {
-          gemError = err && err.code === "bad_key" ? "clé Gemini refusée" : err && err.code === "quota" ? "quota Gemini dépassé" :
-                     err && err.code === "network" ? "Gemini injoignable" : "réponse Gemini illisible";
-        }
-      }
-      if (!markers) markers = RollDetect.detect(data).markers;
-      const p = {cv, img, data, markers};
-      photos.push(p); addPhotoView(p);
-    }
-    const n = Object.values(counts()).reduce((a, b) => a + b, 0);
-    const how = usedGemini === files.length ? " par Gemini" : usedGemini ? " (Gemini + couleurs)" : "";
-    $("status").textContent = n + " rouleaux comptés" + how + ". Vérifie les points sur les photos." + (gemError ? " (" + gemError + " : comptage par les couleurs à la place)" : "");
-    ["review", "sum", "dlcard"].forEach(id => $(id).hidden = false);
-    render();
-  } catch (err) {
-    $("status").textContent = "Impossible de lire une des photos. Réessaie.";
-  } finally {
-    $("imp").removeAttribute("aria-disabled");
-  }
-});
-
-/* ---------- photos + points ---------- */
-function addPhotoView(p) {
-  const wrap = document.createElement("div"); wrap.className = "photo";
-  const view = document.createElement("canvas");
-  view.width = p.cv.width; view.height = p.cv.height;
-  wrap.append(view); $("photos").append(wrap);
-  p.view = view;
-  view.addEventListener("click", ev => {
-    const r = view.getBoundingClientRect();
-    const x = (ev.clientX - r.left) * view.width / r.width, y = (ev.clientY - r.top) * view.height / r.height;
-    const rad = Math.max(radius(p) * 1.8, 14 * view.width / r.width);
-    let hit = -1, bd = Infinity;
-    p.markers.forEach((m, i) => { const d = Math.hypot(m.x - x, m.y - y); if (d < rad && d < bd) { bd = d; hit = i; } });
-    if (hit >= 0) {
-      const [m] = p.markers.splice(hit, 1);
-      history.push(() => p.markers.splice(hit, 0, m));
-      render();
-    } else openSheet(p, x, y);
-  });
-}
-const radius = p => Math.max(6, p.cv.width * 0.011);
-function drawPhoto(p) {
-  const g = p.view.getContext("2d");
-  g.drawImage(p.cv, 0, 0);
-  const r = radius(p);
-  for (const m of p.markers) {
-    g.beginPath(); g.arc(m.x, m.y, r, 0, Math.PI * 2);
-    g.fillStyle = COL[m.coin]; g.fill();
-    g.lineWidth = Math.max(2, r * 0.35); g.strokeStyle = "#1F2A44"; g.stroke();
-    g.beginPath(); g.arc(m.x, m.y, r + g.lineWidth * 0.9, 0, Math.PI * 2);
-    g.lineWidth = Math.max(1.5, r * 0.25); g.strokeStyle = "#fff"; g.stroke();
-  }
-}
-
-/* ---------- choix du rouleau à ajouter ---------- */
-function guessCoin(p, x, y) {
-  const {width: w, data} = p.data, R = 6, tally = {};
-  for (let dy = -R; dy <= R; dy += 2) for (let dx = -R; dx <= R; dx += 2) {
-    const xx = Math.round(x + dx), yy = Math.round(y + dy);
-    if (xx < 0 || yy < 0 || xx >= w || yy >= p.data.height) continue;
-    const j = (yy * w + xx) * 4;
-    const [h, s, v] = RollDetect.hsvOf(data[j], data[j + 1], data[j + 2]);
-    for (const cfg of Object.values(RollDetect.COLORS))
-      if (s >= cfg.s && v >= cfg.v && cfg.hues.some(([a, b]) => h >= a && h <= b)) tally[cfg.coin] = (tally[cfg.coin] || 0) + 1;
-    if (s < 40 && v > 170) tally["0.01"] = (tally["0.01"] || 0) + 0.3;
-  }
-  let best = null, bv = 0;
-  for (const [k, v] of Object.entries(tally)) if (v > bv) { bv = v; best = k; }
-  return best;
-}
-$("chips").innerHTML = COINS.map(c => `<button type="button" data-k="${c.k}" style="background:${c.col}">${SHORT[c.k]}</button>`).join("");
-function openSheet(p, x, y) {
-  pending = {p, x, y};
-  const g = guessCoin(p, x, y);
-  for (const b of $("chips").children) b.classList.toggle("guess", b.dataset.k === g);
-  $("sheet").hidden = false;
-}
-$("chips").addEventListener("click", e => {
-  const b = e.target.closest("button[data-k]"); if (!b || !pending) return;
-  const {p, x, y} = pending;
-  p.markers.push({x, y, coin: b.dataset.k});
-  history.push(() => p.markers.pop());
-  pending = null; $("sheet").hidden = true; render();
-});
-$("cancel").addEventListener("click", () => { pending = null; $("sheet").hidden = true; });
-$("undo").addEventListener("click", () => { const f = history.pop(); if (f) f(); render(); });
-
-/* ---------- récapitulatif ---------- */
+/* ---------- rouleaux ---------- */
 $("coins").innerHTML = COINS.map(c => `
   <div class="coin">
     <span class="sw" style="background:${c.col}"></span>
-    <span class="nm">${c.lab}<small id="a${c.k.replace('.','_')}"></small></span>
+    <span class="nm">${c.lab}<small id="a${id(c.k)}"></small></span>
     <span class="step">
       <button type="button" data-k="${c.k}" data-d="-1" aria-label="Moins ${c.lab}">−</button>
-      <input inputmode="numeric" pattern="[0-9]*" id="q${c.k.replace('.','_')}" data-k="${c.k}" aria-label="Rouleaux de ${c.lab}">
+      <input inputmode="numeric" pattern="[0-9]*" id="q${id(c.k)}" data-k="${c.k}" value="0" aria-label="Rouleaux de ${c.lab}">
       <button type="button" data-k="${c.k}" data-d="1" aria-label="Plus ${c.lab}">+</button>
     </span>
   </div>`).join("");
+function render() {
+  for (const c of COINS) {
+    const inp = $("q" + id(c.k));
+    if (document.activeElement !== inp) inp.value = counts[c.k];
+    $("a" + id(c.k)).textContent = c.n + " pièces · " + CashPdf.fr(counts[c.k] * CashPdf.cents(c) / 100) + " €";
+  }
+  $("total").textContent = CashPdf.fr(CashPdf.totals(counts).v) + " €";
+}
 $("coins").addEventListener("click", e => {
   const b = e.target.closest("button[data-d]"); if (!b) return;
-  const k = b.dataset.k, d = Number(b.dataset.d);
-  if (counts()[k] + d < 0) return;
-  adjust[k] = (adjust[k] || 0) + d;
-  history.push(() => { adjust[k] -= d; });
-  render();
+  counts[b.dataset.k] = Math.max(0, counts[b.dataset.k] + Number(b.dataset.d)); render();
 });
-$("coins").addEventListener("change", e => {
+$("coins").addEventListener("input", e => {
   const i = e.target; if (!i.dataset.k) return;
-  const k = i.dataset.k, n = parseInt(i.value.replace(/\D/g, ""), 10) || 0, before = adjust[k] || 0;
-  adjust[k] = n - markerCount(k);
-  history.push(() => { adjust[k] = before; });
-  render();
+  counts[i.dataset.k] = parseInt(i.value.replace(/\D/g, ""), 10) || 0; render();
 });
+$("coins").addEventListener("focusout", render);
+$("coins").addEventListener("focusin", e => { if (e.target.tagName === "INPUT") e.target.select(); });
 
-function render() {
-  photos.forEach(drawPhoto);
-  const c = counts();
-  for (const coin of COINS) {
-    const id = coin.k.replace(".", "_");
-    $("q" + id).value = c[coin.k];
-    $("a" + id).textContent = CashPdf.fr(c[coin.k] * CashPdf.cents(coin) / 100) + " €";
-  }
-  $("total").textContent = CashPdf.fr(CashPdf.totals(c).v) + " €";
-  $("undo").hidden = !history.length;
+/* ---------- photos ---------- */
+function renderThumbs() {
+  $("thumbs").innerHTML = "";
+  photos.forEach((p, i) => {
+    const d = document.createElement("div"); d.className = "th";
+    const img = document.createElement("img"); img.src = p.url; img.alt = "Photo " + (i + 1);
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Retirer la photo " + (i + 1));
+    x.onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderThumbs(); };
+    d.append(img, x); $("thumbs").append(d);
+  });
+}
+$("file").addEventListener("change", e => {
+  for (const f of e.target.files) photos.push({file: f, url: URL.createObjectURL(f)});
+  e.target.value = ""; renderThumbs();
+});
+function toJpeg(p, max = 1800) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
+      const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob(async b => {
+        if (!b) return rej(new Error("image"));
+        const u = new Uint8Array(await b.arrayBuffer()); let s2 = "";
+        for (let i = 0; i < u.length; i += 0x8000) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+        res({jpg: s2, w: cv.width, h: cv.height});
+      }, "image/jpeg", 0.85);
+    };
+    img.onerror = () => rej(new Error("image"));
+    img.src = p.url;
+  });
 }
 
-/* ---------- clé Gemini ---------- */
-function gemRefresh() { $("gemState").textContent = GeminiCount.getKey() ? "activé" : "non configuré"; $("gemKey").value = ""; }
-$("gemSave").addEventListener("click", () => { const k = $("gemKey").value.trim(); if (k) GeminiCount.setKey(k); gemRefresh(); });
-$("gemDel").addEventListener("click", () => { GeminiCount.setKey(""); gemRefresh(); });
-gemRefresh();
-
 /* ---------- PDF ---------- */
-$("dl").addEventListener("click", () => {
-  const c = counts();
-  if (CashPdf.totals(c).r === 0) { $("dlmsg").textContent = "Aucun rouleau compté."; return; }
-  const d = new Date();
-  const pdf = CashPdf.make(c, d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate());
-  const url = URL.createObjectURL(new Blob([pdf.data], {type: "application/pdf"}));
-  const a = document.createElement("a"); a.href = url; a.download = pdf.name;
-  document.body.append(a); a.click(); a.remove();
-  $("dlmsg").textContent = "Si le téléchargement ne démarre pas : ";
-  const l = document.createElement("a"); l.href = url; l.target = "_blank"; l.rel = "noopener"; l.textContent = "ouvrir le PDF";
-  $("dlmsg").append(l);
+$("dl").addEventListener("click", async () => {
+  const msg = $("msg"); msg.textContent = "";
+  if (CashPdf.totals(counts).r === 0) { msg.textContent = "Aucun rouleau saisi."; return; }
+  $("dl").disabled = true; msg.textContent = photos.length ? "Préparation du PDF…" : "";
+  try {
+    const imgs = [];
+    for (const p of photos) imgs.push(await toJpeg(p));
+    const d = new Date();
+    const pdf = CashPdf.make(counts, d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), imgs);
+    const url = URL.createObjectURL(new Blob([pdf.data], {type: "application/pdf"}));
+    const a = document.createElement("a"); a.href = url; a.download = pdf.name;
+    document.body.append(a); a.click(); a.remove();
+    msg.textContent = "Si le téléchargement ne démarre pas : ";
+    const l = document.createElement("a"); l.href = url; l.target = "_blank"; l.rel = "noopener"; l.textContent = "ouvrir le PDF";
+    msg.append(l);
+  } catch {
+    msg.textContent = "Une photo n'a pas pu être lue. Retire-la et réessaie.";
+  } finally {
+    $("dl").disabled = false;
+  }
 });
+
+render();
 }
 </script>
 </body>

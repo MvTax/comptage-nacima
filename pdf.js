@@ -35,6 +35,7 @@ const rgb = h => [1,3,5].map(i => n3(parseInt(h.slice(i, i+2), 16) / 255)).join(
 
 function Doc() {
   let o = "", font = "Helvetica", size = 12;
+  const pages = [], images = [];
   const F = {"Helvetica":"F1","Helvetica-Bold":"F2"};
   const api = {
     fill: h => { o += rgb(h) + " rg\n"; },
@@ -53,30 +54,44 @@ function Doc() {
     },
     right: (x, y, s) => api.text(x - sw(s, font, size), y, s),
     center: (x, y, s) => api.text(x - sw(s, font, size) / 2, y, s),
+    // image JPEG (chaîne binaire), dessinée dans le rectangle x, y, w, h
+    image: (jpg, pw, ph, x, y, w, h) => {
+      const name = "Im" + (images.length + 1);
+      images.push({jpg, pw, ph, name, page: pages.length});
+      o += `q ${n3(w)} 0 0 ${n3(h)} ${n3(x)} ${n3(y)} cm /${name} Do Q\n`;
+    },
+    newPage: () => { pages.push(o); o = ""; },
     build: title => {
-      const W = 595.2756, H = 841.8898;
+      pages.push(o);
+      const W = 595.2756, H = 841.8898, np = pages.length;
+      // 1 catalogue, 2 pages, 3-4 polices, 5 infos, puis page/contenu, puis images
+      const pageObj = i => 6 + i * 2, imgObj = j => 6 + np * 2 + j;
       const objs = [
         "<< /Type /Catalog /Pages 2 0 R >>",
-        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`,
+        `<< /Type /Pages /Kids [${pages.map((_, i) => pageObj(i) + " 0 R").join(" ")}] /Count ${np} >>`,
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
-        `<< /Length ${o.length} >>\nstream\n${o}endstream`,
         `<< /Title (${title}) /Producer (Comptage des especes) >>`
       ];
-      let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"; const offs = [];
-      objs.forEach((b, i) => { offs.push(out.length); out += `${i+1} 0 obj\n${b}\nendobj\n`; });
-      const x = out.length;
-      out += `xref\n0 ${objs.length+1}\n0000000000 65535 f \n` + offs.map(v => String(v).padStart(10,"0") + " 00000 n \n").join("");
-      out += `trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${x}\n%%EOF\n`;
-      const u = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255;
+      pages.forEach((content, i) => {
+        const xo = images.map((im, j) => [im, j]).filter(([im]) => im.page === i).map(([im, j]) => `/${im.name} ${imgObj(j)} 0 R`).join(" ");
+        objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xo ? " /XObject << " + xo + " >>" : ""} >> /Contents ${pageObj(i) + 1} 0 R >>`);
+        objs.push(`<< /Length ${content.length} >>\nstream\n${content}endstream`);
+      });
+      images.forEach(im => objs.push(`<< /Type /XObject /Subtype /Image /Width ${im.pw} /Height ${im.ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpg.length} >>\nstream\n${im.jpg}\nendstream`));
+      const parts = ["%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"]; let len = parts[0].length; const offs = [];
+      objs.forEach((b, i) => { offs.push(len); const t = `${i+1} 0 obj\n${b}\nendobj\n`; parts.push(t); len += t.length; });
+      parts.push(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n` + offs.map(v => String(v).padStart(10,"0") + " 00000 n \n").join("") +
+                 `trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${len}\n%%EOF\n`);
+      const total = parts.reduce((a, p) => a + p.length, 0), u = new Uint8Array(total); let k = 0;
+      for (const p of parts) for (let i = 0; i < p.length; i++) u[k++] = p.charCodeAt(i) & 255;
       return u;
     }
   };
   return api;
 }
 
-function makePdf(dateStr) {
+function makePdf(dateStr, photos) {
   const [Y, Mo, D] = dateStr.split("-").map(Number);
   const longDate = D + " " + MONTHS[Mo-1] + " " + Y;
   const shortDate = String(D).padStart(2,"0") + "/" + String(Mo).padStart(2,"0") + "/" + Y;
@@ -148,7 +163,20 @@ function makePdf(dateStr) {
     c.stroke(line); c.lw(0.8); c.line(x, y-26, x+fw, y-26);
   });
   c.fill(grey); c.font("Helvetica", 7.5);
-  c.center(W/2, 22, STORE + "  ·  Comptage des espèces du " + shortDate + "  ·  Document destiné à la comptabilité");
+  const foot = STORE + "  ·  Comptage des espèces du " + shortDate + "  ·  Document destiné à la comptabilité";
+  c.center(W/2, 22, foot);
+
+  // une page par photo
+  (photos || []).forEach((ph, i) => {
+    c.newPage();
+    c.fill(navy); c.rect(0, H-70, W, 70);
+    c.fill(white); c.font("Helvetica-Bold", 16); c.text(M, H-42, "Photos du comptage");
+    c.font("Helvetica", 11); c.right(W-M, H-42, "Photo " + (i+1) + " sur " + photos.length + "  ·  " + longDate);
+    const bx = M, by = 50, bwid = W - 2*M, bh = H - 70 - 24 - by;
+    const s = Math.min(bwid / ph.w, bh / ph.h), iw = ph.w * s, ih = ph.h * s;
+    c.image(ph.jpg, ph.w, ph.h, bx + (bwid - iw) / 2, by + (bh - ih) / 2 + (bh - ih) / 2, iw, ih);
+    c.fill(grey); c.font("Helvetica", 7.5); c.center(W/2, 22, foot);
+  });
 
   return {data: c.build("Comptage des especes - " + shortDate), name: "Comptage_especes_Mangos_Creteil_Soleil_" + shortDate.replace(/\//g, "-") + ".pdf"};
 }
@@ -157,6 +185,6 @@ function makePdf(dateStr) {
 global.CashPdf = {
   COINS, fr, cents,
   totals: c => { counts = c; return totals(); },
-  make: (c, dateStr) => { counts = c; return makePdf(dateStr); }
+  make: (c, dateStr, photos) => { counts = c; return makePdf(dateStr, photos); }
 };
 })(window);
