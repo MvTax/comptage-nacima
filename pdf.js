@@ -95,7 +95,7 @@ function makePdf(dateStr, photos) {
   const [Y, Mo, D] = dateStr.split("-").map(Number);
   const longDate = D + " " + MONTHS[Mo-1] + " " + Y;
   const shortDate = String(D).padStart(2,"0") + "/" + String(Mo).padStart(2,"0") + "/" + Y;
-  const rows = COINS.filter(c => (counts[c.k] || 0) > 0);
+  const rows = COINS;   // toutes les pièces, même à 0
   const t = totals();
   const c = Doc(), W = 595.2756, H = 841.8898, M = 48;
   const navy = "#1F2A44", grey = "#6B7280", line = "#D9DCE3", soft = "#F4F5F8", white = "#FFFFFF";
