@@ -43,6 +43,9 @@ main{max-width:720px;margin:-52px auto 32px;padding:0 12px;display:grid;gap:14px
 #dlmsg{margin:10px 0 0;text-align:center;font-size:14px;color:var(--mute)}
 #dlmsg:empty{display:none}
 #dlmsg a{color:#3B7DD8;font-weight:600}
+#gem summary{cursor:pointer;font-weight:600;min-height:28px}
+#gemKey{width:100%;height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;font-family:inherit}
+.row2{display:flex;gap:10px}.row2 .btn{flex:1}
 </style>
 </head>
 <body>
@@ -58,7 +61,7 @@ main{max-width:720px;margin:-52px auto 32px;padding:0 12px;display:grid;gap:14px
   </section>
 
   <section class="card" id="review" hidden>
-    <p class="hint">Chaque point = un rouleau compté. Touche un point pour l'enlever, touche un rouleau oublié pour l'ajouter. Les rouleaux blancs (1 ct) et gris (2 cts) n'ont pas de couleur : ajoute-les en touchant la photo ou avec + ci-dessous.</p>
+    <p class="hint">Chaque point = un rouleau compté. Touche un point pour l'enlever, touche un rouleau oublié pour l'ajouter. Les rouleaux blancs (1 ct) et gris (2 cts) sont estimés d'après la surface : vérifie surtout ceux-là.</p>
     <div id="photos"></div>
     <button class="btn small" id="undo" style="margin-top:12px" hidden>Annuler le dernier changement</button>
   </section>
@@ -67,6 +70,16 @@ main{max-width:720px;margin:-52px auto 32px;padding:0 12px;display:grid;gap:14px
     <div id="coins"></div>
     <div class="tot"><span>Total</span><b id="total">0,00 €</b></div>
   </section>
+
+  <details class="card" id="gem">
+    <summary>Comptage par Gemini : <span id="gemState"></span></summary>
+    <p class="hint" style="margin-top:10px">Colle ta clé API Gemini (Google AI Studio). Elle reste seulement sur ce téléphone. Sans clé, l'appli compte avec la détection des couleurs.</p>
+    <input id="gemKey" type="password" autocomplete="off" placeholder="Clé API Gemini" aria-label="Clé API Gemini">
+    <div class="row2" style="margin-top:10px">
+      <button class="btn small" id="gemSave" type="button">Enregistrer</button>
+      <button class="btn small" id="gemDel" type="button">Supprimer</button>
+    </div>
+  </details>
 
   <section class="card" id="dlcard" hidden>
     <button class="btn go" id="dl">Télécharger le PDF</button>
@@ -80,8 +93,9 @@ main{max-width:720px;margin:-52px auto 32px;padding:0 12px;display:grid;gap:14px
   <button class="btn small" id="cancel">Annuler</button>
 </div>
 
-<script src="detect.js"></script>
-<script src="pdf.js"></script>
+<script src="detect.js?v=2"></script>
+<script src="pdf.js?v=2"></script>
+<script src="gemini.js?v=1"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -110,6 +124,7 @@ $("file").addEventListener("change", async e => {
   if (!files.length) return;
   $("imp").setAttribute("aria-disabled", "true");
   photos = []; adjust = {}; history = []; $("photos").innerHTML = "";
+  let usedGemini = 0, gemError = "";
   try {
     for (let i = 0; i < files.length; i++) {
       $("status").textContent = "Analyse de la photo " + (i + 1) + " sur " + files.length + "…";
@@ -120,12 +135,24 @@ $("file").addEventListener("change", async e => {
       cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
       const g = cv.getContext("2d"); g.drawImage(img, 0, 0, cv.width, cv.height);
       const data = g.getImageData(0, 0, cv.width, cv.height);
-      const r = RollDetect.detect(data);
-      const p = {cv, img, data, markers: r.markers};
+      let markers = null;
+      if (GeminiCount.getKey()) {
+        $("status").textContent = "Gemini compte la photo " + (i + 1) + " sur " + files.length + "…";
+        try {
+          markers = (await GeminiCount.count(img)).map(m => ({x: m.x * cv.width, y: m.y * cv.height, coin: m.coin}));
+          usedGemini++;
+        } catch (err) {
+          gemError = err && err.code === "bad_key" ? "clé Gemini refusée" : err && err.code === "quota" ? "quota Gemini dépassé" :
+                     err && err.code === "network" ? "Gemini injoignable" : "réponse Gemini illisible";
+        }
+      }
+      if (!markers) markers = RollDetect.detect(data).markers;
+      const p = {cv, img, data, markers};
       photos.push(p); addPhotoView(p);
     }
     const n = Object.values(counts()).reduce((a, b) => a + b, 0);
-    $("status").textContent = n + " rouleaux détectés. Vérifie les points sur les photos.";
+    const how = usedGemini === files.length ? " par Gemini" : usedGemini ? " (Gemini + couleurs)" : "";
+    $("status").textContent = n + " rouleaux comptés" + how + ". Vérifie les points sur les photos." + (gemError ? " (" + gemError + " : comptage par les couleurs à la place)" : "");
     ["review", "sum", "dlcard"].forEach(id => $(id).hidden = false);
     render();
   } catch (err) {
@@ -240,6 +267,12 @@ function render() {
   $("total").textContent = CashPdf.fr(CashPdf.totals(c).v) + " €";
   $("undo").hidden = !history.length;
 }
+
+/* ---------- clé Gemini ---------- */
+function gemRefresh() { $("gemState").textContent = GeminiCount.getKey() ? "activé" : "non configuré"; $("gemKey").value = ""; }
+$("gemSave").addEventListener("click", () => { const k = $("gemKey").value.trim(); if (k) GeminiCount.setKey(k); gemRefresh(); });
+$("gemDel").addEventListener("click", () => { GeminiCount.setKey(""); gemRefresh(); });
+gemRefresh();
 
 /* ---------- PDF ---------- */
 $("dl").addEventListener("click", () => {

@@ -22,6 +22,8 @@
   // longueur du rouleau / diamètre de la pièce (corrigé sur photos réelles)
   let CL = 0.65;
   const RATIO = {red: 3.75, orange: 3.66, yellow: 2.375, green: 3.75, blue: 3.75, purple: 2.04};
+  // diamètre des pièces (mm), pour l'échelle de la photo
+  const DIAM = {red: 21.25, orange: 22.25, yellow: 23.25, green: 24.25, blue: 19.75, purple: 25.75};
 
   function hsvOf(r, g, b) {
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
@@ -153,7 +155,7 @@
       const [hh, ss, vv] = hsvOf(data[j], data[j + 1], data[j + 2]);
       H[i] = hh; S[i] = ss; V[i] = vv;
     }
-    const markers = [], counts = {};
+    const markers = [], counts = {}, scales = [], rects = [];
     for (const [name, cfg] of Object.entries(COLORS)) {
       const m = new Uint8Array(w * h); let tot = 0;
       for (let i = 0; i < w * h; i++) {
@@ -178,6 +180,7 @@
         }
       }
       const gsp = median(ss.filter(a => a.sp).map(a => a.sp)) || null;
+      if (gsp) scales.push(gsp / RATIO[name] / DIAM[name]);
       const cands = [];
       let pitchAll = [];
       for (const a of ss) {
@@ -191,7 +194,7 @@
         for (let i = 0; i < rows; i++) {
           const t = -a.L / 2 + (i + 0.5) * a.L / rows;
           const px = a.c[0] + a.ax[0] * t, py = a.c[1] + a.ax[1] * t;
-          for (const sd of sides) cands.push({x: px + a.nr[0] * sd * (sp || 0) / 2, y: py + a.nr[1] * sd * (sp || 0) / 2, r: pitch});
+          for (const sd of sides) cands.push({x: px + a.nr[0] * sd * (sp || 0) / 2, y: py + a.nr[1] * sd * (sp || 0) / 2, r: pitch, u: a.nr, len: sp || pitch});
         }
       }
       // regroupe les points venant des deux bouts d'un même rouleau
@@ -200,12 +203,120 @@
         let best = null, bd = Infinity;
         for (const c of cl) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; best = c; } }
         if (best && bd < CL * Math.min(best.r, p.r)) { best.x = (best.x * best.k + p.x) / (best.k + 1); best.y = (best.y * best.k + p.y) / (best.k + 1); best.k++; }
-        else cl.push({x: p.x, y: p.y, r: p.r, k: 1});
+        else cl.push({x: p.x, y: p.y, r: p.r, u: p.u, len: p.len, k: 1});
       }
-      for (const c of cl) markers.push({x: c.x, y: c.y, coin: cfg.coin});
+      for (const c of cl) { markers.push({x: c.x, y: c.y, coin: cfg.coin}); rects.push(c); }
       counts[cfg.coin] = (counts[cfg.coin] || 0) + cl.length;
     }
+    plainRolls(img, H, S, V, scales.length ? median(scales) : null, rects, markers, counts);
     return {markers, counts};
+  }
+
+  /* ---------- rouleaux sans bande de couleur : blancs (1 ct) et gris (2 cts) ----------
+     Les rouleaux rangés côte à côte forment des rayures régulières (un rouleau = une rayure).
+     On cherche les zones où ces rayures ont exactement la largeur d'un rouleau de 1 ct / 2 cts
+     (connue grâce à l'échelle des rouleaux de couleur), puis on compte d'après la surface. */
+  const K_AREA = 1.25;               // correction surface visible → rouleaux (calée sur photos réelles)
+  function boxBlur(src, w, h, r) {   // moyenne sur une fenêtre (2r+1)², par image intégrale
+    const W = w + 1, I = new Float64Array(W * (h + 1)), out = new Float64Array(w * h);
+    for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += src[y * w + x]; I[(y + 1) * W + x + 1] = I[y * W + x + 1] + row; } }
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+        out[y * w + x] = (I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0]) / ((y1 - y0) * (x1 - x0));
+      }
+    }
+    return out;
+  }
+  function downscale(arr, w, h, f) {
+    const sw = Math.max(1, Math.round(w * f)), sh = Math.max(1, Math.round(h * f)), out = new Float64Array(sw * sh);
+    for (let y = 0; y < sh; y++) {
+      const ya = Math.floor(y / f), yb = Math.max(ya + 1, Math.min(h, Math.floor((y + 1) / f)));
+      for (let x = 0; x < sw; x++) {
+        const xa = Math.floor(x / f), xb = Math.max(xa + 1, Math.min(w, Math.floor((x + 1) / f)));
+        let sum = 0, n = 0;
+        for (let yy = ya; yy < yb && yy < h; yy++) for (let xx = xa; xx < xb && xx < w; xx++) { sum += arr[yy * w + xx]; n++; }
+        out[y * sw + x] = n ? sum / n : 0;
+      }
+    }
+    return {a: out, w: sw, h: sh};
+  }
+  function periodicity(gray, w, h, lam) {
+    const f = 8 / lam, g = downscale(gray, w, h, f), n = g.w * g.h, r = 8;
+    const mu = boxBlur(g.a, g.w, g.h, r), d = new Float64Array(n), d2 = new Float64Array(n);
+    for (let i = 0; i < n; i++) { d[i] = g.a[i] - mu[i]; d2[i] = d[i] * d[i]; }
+    const sd = boxBlur(d2, g.w, g.h, r);
+    const best = new Float64Array(n), re = new Float64Array(n), im = new Float64Array(n);
+    for (let k = 0; k < 12; k++) {
+      const th = k * Math.PI / 12, kx = 2 * Math.PI * Math.sin(th) / 8, ky = 2 * Math.PI * Math.cos(th) / 8;
+      for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+        const i = y * g.w + x, ph = kx * x + ky * y;
+        re[i] = d[i] * Math.cos(ph); im[i] = d[i] * Math.sin(ph);
+      }
+      const R1 = boxBlur(re, g.w, g.h, r), I1 = boxBlur(im, g.w, g.h, r);
+      for (let i = 0; i < n; i++) { const v = Math.hypot(R1[i], I1[i]) / Math.sqrt(Math.max(sd[i], 1e-6)); if (v > best[i]) best[i] = v; }
+    }
+    return {R: boxBlur(best, g.w, g.h, r), w: g.w, h: g.h, f};
+  }
+  function plainRolls(img, H, S, V, pxmm, rects, markers, counts) {
+    const {width: w, height: h, data} = img;
+    const gray = new Float64Array(w * h);
+    for (let i = 0, j = 0; i < w * h; i++, j += 4) gray[i] = 0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2];
+    let P;
+    if (pxmm) P = periodicity(gray, w, h, 17.5 * pxmm);
+    else {                                                  // pas d'échelle : on essaie plusieurs tailles
+      let bestScore = -1;
+      for (const lam of [16, 19, 22, 26, 30, 35, 40]) {
+        const q = periodicity(gray, w, h, lam), s = Array.from(q.R).sort((a, b) => a - b);
+        const score = s[Math.floor(s.length * 0.99)] / (s[s.length >> 1] || 1);
+        if (score > bestScore) { bestScore = score; P = q; pxmm = lam / 17.5; }
+      }
+    }
+    const {R, w: sw, h: sh, f} = P, n = sw * sh;
+    const med = median(Array.from(R));
+    // zones déjà comptées (rouleaux de couleur)
+    const cover = new Uint8Array(n);
+    for (const c of rects) {
+      const hl = c.len / 2 * f, hw = c.r / 2 * f, cx = c.x * f, cy = c.y * f, ux = c.u[0], uy = c.u[1];
+      const ext = Math.ceil(Math.hypot(hl, hw));
+      for (let y = Math.max(0, Math.floor(cy - ext)); y <= Math.min(sh - 1, Math.ceil(cy + ext)); y++)
+        for (let x = Math.max(0, Math.floor(cx - ext)); x <= Math.min(sw - 1, Math.ceil(cx + ext)); x++) {
+          const dx = x - cx, dy = y - cy;
+          if (Math.abs(dx * ux + dy * uy) <= hl && Math.abs(-dx * uy + dy * ux) <= hw) cover[y * sw + x] = 1;
+        }
+    }
+    const Vs = downscale(Float64Array.from(V), w, h, f).a;
+    const low = new Uint8Array(n);
+    for (let i = 0; i < n; i++) low[i] = R[i] > 1.2 * med ? 1 : 0;
+    const {lab, comps} = components(low, sw, sh);
+    const pix = new Map(comps.map(c => [c.id, []]));
+    for (let i = 0; i < n; i++) if (lab[i]) pix.get(lab[i]).push(i);
+    for (const [id, arr] of pix) {
+      if (!arr.some(i => R[i] > 1.9 * med)) continue;
+      const vm = median(arr.map(i => Vs[i]));
+      if (vm < 70) continue;
+      if (arr.filter(i => cover[i]).length > 0.3 * arr.length) continue;
+      const coin = vm > 150 ? "0.01" : "0.02";
+      const fp = 88 * (coin === "0.01" ? 16.75 : 19.25) * pxmm * pxmm;
+      const est = arr.length / (f * f) / fp * K_AREA;
+      if (est < 0.6) continue;
+      const k = Math.max(1, Math.round(est));
+      // répartit k points dans la zone
+      const pts = arr.map(i => [(i % sw + 0.5) / f, (Math.floor(i / sw) + 0.5) / f]);
+      let cen = Array.from({length: k}, (_, j) => pts[Math.floor((j + 0.5) * pts.length / k)].slice());
+      for (let it = 0; it < 10; it++) {
+        const acc = cen.map(() => [0, 0, 0]);
+        for (const p of pts) {
+          let bj = 0, bd = Infinity;
+          cen.forEach((c, j) => { const d = (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2; if (d < bd) { bd = d; bj = j; } });
+          acc[bj][0] += p[0]; acc[bj][1] += p[1]; acc[bj][2]++;
+        }
+        cen = cen.map((c, j) => acc[j][2] ? [acc[j][0] / acc[j][2], acc[j][1] / acc[j][2]] : c);
+      }
+      for (const c of cen) markers.push({x: c[0], y: c[1], coin});
+      counts[coin] = (counts[coin] || 0) + k;
+    }
   }
 
   global.RollDetect = {detect, hsvOf, COLORS, set cl(v) { CL = v; }};
