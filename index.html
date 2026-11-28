@@ -6,37 +6,40 @@
 <meta name="theme-color" content="#1F2A44">
 <title>Comptage des espèces</title>
 <style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:light;--bg:#F4F5F8;--card:#fff;--ink:#1F2A44;--mute:#6B7280;--line:#D9DCE3;--navy:#1F2A44}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
-header{background:var(--navy);color:#fff;padding:22px 16px 70px;text-align:center}
-header h1{margin:0;font-size:24px;line-height:1.1}
-header p{margin:4px 0 0;color:#C9D1E3;font-size:14px}
-main{max-width:640px;margin:-52px auto 32px;padding:0 12px;display:grid;gap:14px}
-.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(16,24,40,.08)}
-h2{margin:0 0 6px;font-size:18px}
-.hint{margin:0 0 10px;font-size:14px;color:var(--mute)}
-.btn{appearance:none;border:0;border-radius:12px;min-height:56px;padding:0 18px;font-weight:700;font-size:17px;font-family:inherit;cursor:pointer;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;width:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+header{background:var(--navy);color:#fff;padding:14px 12px 48px;text-align:center}
+header h1{margin:0;font-size:20px;line-height:1.15}
+header p{margin:2px 0 0;color:#C9D1E3;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:520px;margin:-36px auto 20px;padding:0 10px;display:grid;gap:10px}
+.card{background:var(--card);border-radius:12px;padding:12px 12px;box-shadow:0 1px 3px rgba(16,24,40,.08)}
+h2{margin:0 0 2px;font-size:16px}
+.hint{margin:0 0 6px;font-size:12.5px;color:var(--mute)}
+.btn{appearance:none;border:0;border-radius:10px;min-height:46px;padding:0 14px;font-weight:700;font-size:15.5px;font-family:inherit;cursor:pointer;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;width:100%;white-space:nowrap}
 .btn.go{background:#2F8F46}
-.btn.small{min-height:48px;font-size:16px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.coin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.btn.small{min-height:42px;font-size:14.5px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.coin{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
 .coin:last-of-type{border-bottom:0}
-.sw{width:26px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
-.nm{font-weight:600}.nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-.step{display:flex;align-items:center;gap:4px}
-.step button{width:40px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:20px;cursor:pointer}
-.step input{width:60px;height:44px;text-align:center;font-weight:700;font-size:17px;font-family:inherit;border:1.5px solid var(--line);border-radius:10px;color:var(--ink)}
-.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:12px;border-top:2px solid var(--navy)}
-.tot b{font-size:26px;white-space:nowrap}
-#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:12px}
+.sw{width:18px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.nm{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{display:block;font-weight:400;color:var(--mute);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.step{display:flex;align-items:center;gap:3px}
+.step button{width:34px;height:36px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.step input{width:48px;height:36px;padding:0;text-align:center;font-weight:700;font-size:16px;font-family:inherit;border:1.5px solid var(--line);border-radius:8px;color:var(--ink)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px;padding-top:8px;border-top:2px solid var(--navy);font-size:14px}
+.tot b{font-size:21px;white-space:nowrap}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;margin-top:8px}
 #thumbs:empty{display:none}
-.th{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--line)}
+.th{position:relative;aspect-ratio:3/4;border-radius:6px;overflow:hidden;background:var(--line)}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
-.th button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;cursor:pointer}
-#msg{margin:10px 0 0;text-align:center;font-size:14px;color:var(--mute)}
+.th button{position:absolute;top:3px;right:3px;width:26px;height:26px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+#msg{margin:8px 0 0;text-align:center;font-size:12.5px;color:var(--mute)}
 #msg:empty{display:none}
 #msg a{color:#3B7DD8;font-weight:600}
+@media(max-width:340px){.step button{width:30px}.step input{width:42px}}
 </style>
 </head>
 <body>
@@ -54,7 +57,7 @@ h2{margin:0 0 6px;font-size:18px}
 
   <section class="card">
     <h2>Photos</h2>
-    <p class="hint">Elles sont ajoutées à la fin du PDF, une par page.</p>
+    <p class="hint">Ajoutées à la fin du PDF, une par page.</p>
     <label class="btn small" for="file">Ajouter des photos</label>
     <input id="file" type="file" accept="image/*" multiple hidden>
     <div id="thumbs"></div>
@@ -74,12 +77,13 @@ const COINS = CashPdf.COINS;
 const counts = Object.fromEntries(COINS.map(c => [c.k, 0]));
 const photos = [];   // {file, url}
 const id = k => k.replace(".", "_");
+const SHORT = {"0.01":"1 centime","0.02":"2 centimes","0.05":"5 centimes","0.10":"10 centimes","0.20":"20 centimes","0.50":"50 centimes","1":"1 euro","2":"2 euros"};
 
 /* ---------- rouleaux ---------- */
 $("coins").innerHTML = COINS.map(c => `
   <div class="coin">
     <span class="sw" style="background:${c.col}"></span>
-    <span class="nm">${c.lab}<small id="a${id(c.k)}"></small></span>
+    <span class="nm">${SHORT[c.k]}<small id="a${id(c.k)}"></small></span>
     <span class="step">
       <button type="button" data-k="${c.k}" data-d="-1" aria-label="Moins ${c.lab}">−</button>
       <input inputmode="numeric" pattern="[0-9]*" id="q${id(c.k)}" data-k="${c.k}" value="0" aria-label="Rouleaux de ${c.lab}">
@@ -90,7 +94,7 @@ function render() {
   for (const c of COINS) {
     const inp = $("q" + id(c.k));
     if (document.activeElement !== inp) inp.value = counts[c.k];
-    $("a" + id(c.k)).textContent = c.n + " pièces · " + CashPdf.fr(counts[c.k] * CashPdf.cents(c) / 100) + " €";
+    $("a" + id(c.k)).textContent = c.n + " pcs · " + CashPdf.fr(counts[c.k] * CashPdf.cents(c) / 100) + " €";
   }
   $("total").textContent = CashPdf.fr(CashPdf.totals(counts).v) + " €";
 }
