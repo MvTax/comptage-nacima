@@ -32,10 +32,12 @@ import java.io.OutputStream;
  *  avec le choix des photos et l'enregistrement du PDF dans Téléchargements. */
 public class MainActivity extends Activity {
     private static final int PICK_PHOTOS = 1;
+    private static final int TAKE_PHOTO = 2;
     private static final int NAVY = 0xFF1F2A44;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri cameraUri;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,14 +86,28 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("image/*");
-                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Choisir les photos"), PICK_PHOTOS);
+                    if (params.isCaptureEnabled()) {
+                        // appareil photo : la photo est enregistrée dans Images/Comptage
+                        ContentValues v = new ContentValues();
+                        v.put(MediaStore.Images.Media.DISPLAY_NAME, "comptage_" + System.currentTimeMillis() + ".jpg");
+                        v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                        v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Comptage");
+                        cameraUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        cam.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(cam, TAKE_PHOTO);
+                    } else {
+                        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        i.setType("image/*");
+                        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        startActivityForResult(Intent.createChooser(i, "Choisir les photos"), PICK_PHOTOS);
+                    }
                     return true;
-                } catch (ActivityNotFoundException e) {
+                } catch (Exception e) {
+                    dropCameraUri();
                     fileCallback = null;
                     return false;
                 }
@@ -111,9 +127,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != PICK_PHOTOS || fileCallback == null) return;
+        if (fileCallback == null) return;
         Uri[] result = null;
-        if (resultCode == RESULT_OK && data != null) {
+        if (requestCode == TAKE_PHOTO) {
+            if (resultCode == RESULT_OK && cameraUri != null) { result = new Uri[]{cameraUri}; cameraUri = null; }
+            else dropCameraUri();
+        } else if (requestCode == PICK_PHOTOS && resultCode == RESULT_OK && data != null) {
             ClipData clip = data.getClipData();
             if (clip != null && clip.getItemCount() > 0) {
                 result = new Uri[clip.getItemCount()];
@@ -121,44 +140,79 @@ public class MainActivity extends Activity {
             } else if (data.getData() != null) {
                 result = new Uri[]{data.getData()};
             }
+        } else if (requestCode != PICK_PHOTOS) {
+            return;
         }
         fileCallback.onReceiveValue(result);
         fileCallback = null;
     }
 
-    /** Appelé par la page : enregistre le PDF dans Téléchargements puis l'ouvre. */
+    private void dropCameraUri() {
+        if (cameraUri != null) {
+            try { getContentResolver().delete(cameraUri, null, null); } catch (Exception ignored) { }
+            cameraUri = null;
+        }
+    }
+
+    /** Enregistre le PDF dans Téléchargements ; renvoie son adresse ou null. */
+    private Uri writePdf(String base64, String fileName) {
+        try {
+            byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+            ContentResolver cr = getContentResolver();
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+            v.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+            v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            v.put(MediaStore.Downloads.IS_PENDING, 1);
+            Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            if (uri == null) return null;
+            try (OutputStream os = cr.openOutputStream(uri)) {
+                if (os == null) return null;
+                os.write(bytes);
+            }
+            v.clear();
+            v.put(MediaStore.Downloads.IS_PENDING, 0);
+            cr.update(uri, v, null, null);
+            return uri;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Appelé par la page. */
     private class Bridge {
+        /** Enregistre le PDF dans Téléchargements puis l'ouvre. */
         @JavascriptInterface
         public String savePdf(String base64, String fileName) {
-            try {
-                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
-                ContentResolver cr = getContentResolver();
-                ContentValues v = new ContentValues();
-                v.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
-                v.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
-                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                v.put(MediaStore.Downloads.IS_PENDING, 1);
-                Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                if (uri == null) return "error";
-                try (OutputStream os = cr.openOutputStream(uri)) {
-                    if (os == null) return "error";
-                    os.write(bytes);
-                }
-                v.clear();
-                v.put(MediaStore.Downloads.IS_PENDING, 0);
-                cr.update(uri, v, null, null);
+            Uri uri = writePdf(base64, fileName);
+            if (uri == null) return "error";
+            runOnUiThread(() -> {
+                Toast.makeText(MainActivity.this, "PDF enregistré dans Téléchargements", Toast.LENGTH_LONG).show();
+                Intent open = new Intent(Intent.ACTION_VIEW);
+                open.setDataAndType(uri, "application/pdf");
+                open.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { startActivity(open); } catch (ActivityNotFoundException ignored) { }
+            });
+            return "ok";
+        }
 
-                runOnUiThread(() -> {
-                    Toast.makeText(MainActivity.this, "PDF enregistré dans Téléchargements", Toast.LENGTH_LONG).show();
-                    Intent open = new Intent(Intent.ACTION_VIEW);
-                    open.setDataAndType(uri, "application/pdf");
-                    open.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    try { startActivity(open); } catch (ActivityNotFoundException ignored) { }
-                });
-                return "ok";
-            } catch (Exception e) {
-                return "error";
-            }
+        /** Enregistre le PDF puis ouvre le menu de partage (WhatsApp, Mail…). */
+        @JavascriptInterface
+        public String sharePdf(String base64, String fileName, String subject) {
+            Uri uri = writePdf(base64, fileName);
+            if (uri == null) return "error";
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("application/pdf");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.putExtra(Intent.EXTRA_SUBJECT, subject);
+                send.setClipData(ClipData.newRawUri("", uri));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent chooser = Intent.createChooser(send, "Envoyer le PDF");
+                chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try { startActivity(chooser); } catch (ActivityNotFoundException ignored) { }
+            });
+            return "ok";
         }
     }
 }

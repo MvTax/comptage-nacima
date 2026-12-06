@@ -15,20 +15,26 @@ header{background:var(--navy);color:#fff;padding:14px 12px 48px;text-align:cente
 header h1{margin:0;font-size:20px;line-height:1.15}
 header p{margin:2px 0 0;color:#C9D1E3;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{max-width:520px;margin:-36px auto 20px;padding:0 10px;display:grid;gap:10px}
-.card{background:var(--card);border-radius:12px;padding:12px 12px;box-shadow:0 1px 3px rgba(16,24,40,.08)}
-h2{margin:0 0 2px;font-size:16px}
+.card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 1px 3px rgba(16,24,40,.08)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 2px}
+h2{margin:0;font-size:16px}
 .hint{margin:0 0 6px;font-size:12.5px;color:var(--mute)}
 .btn{appearance:none;border:0;border-radius:10px;min-height:46px;padding:0 14px;font-weight:700;font-size:15.5px;font-family:inherit;cursor:pointer;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;width:100%;white-space:nowrap}
 .btn.go{background:#2F8F46}
 .btn.small{min-height:42px;font-size:14.5px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.coin{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.btn:disabled{opacity:.55}
+.row2{display:flex;gap:8px}.row2>*{flex:1 1 0}
+.reset{appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;height:32px;padding:0 10px;font-weight:600;font-size:12.5px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.reset.armed{background:#B42318;border-color:#B42318;color:#fff}
+.coin{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid var(--line)}
 .coin:last-of-type{border-bottom:0}
-.sw{width:18px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.sw{width:16px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
 .nm{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm small{display:block;font-weight:400;color:var(--mute);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
 .step{display:flex;align-items:center;gap:3px}
-.step button{width:34px;height:36px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
-.step input{width:48px;height:36px;padding:0;text-align:center;font-weight:700;font-size:16px;font-family:inherit;border:1.5px solid var(--line);border-radius:8px;color:var(--ink)}
+.step button{width:32px;height:36px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
+.step button.ten{width:40px;font-size:13px;font-weight:700;background:#EEF1F7;border-color:#C9D1E3}
+.step input{width:46px;height:36px;padding:0;text-align:center;font-weight:700;font-size:16px;font-family:inherit;border:1.5px solid var(--line);border-radius:8px;color:var(--ink)}
 .tot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px;padding-top:8px;border-top:2px solid var(--navy);font-size:14px}
 .tot b{font-size:21px;white-space:nowrap}
 #thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;margin-top:8px}
@@ -39,7 +45,8 @@ h2{margin:0 0 2px;font-size:16px}
 #msg{margin:8px 0 0;text-align:center;font-size:12.5px;color:var(--mute)}
 #msg:empty{display:none}
 #msg a{color:#3B7DD8;font-weight:600}
-@media(max-width:340px){.step button{width:30px}.step input{width:42px}}
+#dlrow{margin-top:8px}
+@media(max-width:350px){.step button{width:28px}.step button.ten{width:34px}.step input{width:40px}}
 </style>
 </head>
 <body>
@@ -49,8 +56,8 @@ h2{margin:0 0 2px;font-size:16px}
 </header>
 <main>
   <section class="card">
-    <h2>Rouleaux</h2>
-    <p class="hint">Nombre de rouleaux pour chaque pièce.</p>
+    <div class="head"><h2>Rouleaux</h2><button type="button" class="reset" id="reset">Nouveau comptage</button></div>
+    <p class="hint">+10 = un paquet de 10 rouleaux.</p>
     <div id="coins"></div>
     <div class="tot"><span>Total</span><b id="total">0,00 €</b></div>
   </section>
@@ -58,18 +65,23 @@ h2{margin:0 0 2px;font-size:16px}
   <section class="card">
     <h2>Photos</h2>
     <p class="hint">Ajoutées à la fin du PDF, une par page.</p>
-    <label class="btn small" for="file">Ajouter des photos</label>
+    <div class="row2">
+      <label class="btn small" for="cam">Prendre une photo</label>
+      <label class="btn small" for="file">Galerie</label>
+    </div>
+    <input id="cam" type="file" accept="image/*" capture="environment" hidden>
     <input id="file" type="file" accept="image/*" multiple hidden>
     <div id="thumbs"></div>
   </section>
 
   <section class="card">
-    <button class="btn go" id="dl">Télécharger le PDF</button>
+    <button class="btn go" id="send">Envoyer le PDF</button>
+    <div id="dlrow"><button class="btn small" id="dl">Télécharger le PDF</button></div>
     <p id="msg" aria-live="polite"></p>
   </section>
 </main>
 
-<script src="pdf.js?v=4"></script>
+<script src="pdf.js?v=5"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -77,7 +89,24 @@ const COINS = CashPdf.COINS;
 const counts = Object.fromEntries(COINS.map(c => [c.k, 0]));
 const photos = [];   // {file, url}
 const id = k => k.replace(".", "_");
-const SHORT = {"0.01":"1 centime","0.02":"2 centimes","0.05":"5 centimes","0.10":"10 centimes","0.20":"20 centimes","0.50":"50 centimes","1":"1 euro","2":"2 euros"};
+const SHORT = {"0.01":"1 ct","0.02":"2 cts","0.05":"5 cts","0.10":"10 cts","0.20":"20 cts","0.50":"50 cts","1":"1 €","2":"2 €"};
+const STORE_KEY = "comptage_rouleaux";
+const android = window.AndroidBridge || null;
+
+/* ---------- page hébergée sur Claude : enregistrement par la capacité « downloads » ---------- */
+let claudeDownloads = null;
+(async () => {
+  for (let i = 0; i < 50 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+  try { if (window.claude && window.claude.use) claudeDownloads = await window.claude.use("downloads"); } catch (e) {}
+  if (claudeDownloads) setupButtons();
+})();
+
+/* ---------- mémoire du comptage en cours ---------- */
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(counts)); } catch (e) {} }
+try {
+  const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+  if (s) for (const c of COINS) if (Number.isFinite(s[c.k]) && s[c.k] >= 0) counts[c.k] = Math.floor(s[c.k]);
+} catch (e) {}
 
 /* ---------- rouleaux ---------- */
 $("coins").innerHTML = COINS.map(c => `
@@ -85,9 +114,10 @@ $("coins").innerHTML = COINS.map(c => `
     <span class="sw" style="background:${c.col}"></span>
     <span class="nm">${SHORT[c.k]}<small id="a${id(c.k)}"></small></span>
     <span class="step">
-      <button type="button" data-k="${c.k}" data-d="-1" aria-label="Moins ${c.lab}">−</button>
-      <input inputmode="numeric" pattern="[0-9]*" id="q${id(c.k)}" data-k="${c.k}" value="0" aria-label="Rouleaux de ${c.lab}">
-      <button type="button" data-k="${c.k}" data-d="1" aria-label="Plus ${c.lab}">+</button>
+      <button type="button" data-k="${c.k}" data-d="-1" aria-label="Moins un rouleau de ${c.lab}">−</button>
+      <input inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" id="q${id(c.k)}" data-k="${c.k}" value="0" aria-label="Rouleaux de ${c.lab}">
+      <button type="button" data-k="${c.k}" data-d="1" aria-label="Plus un rouleau de ${c.lab}">+</button>
+      <button type="button" class="ten" data-k="${c.k}" data-d="10" aria-label="Plus un paquet de 10 rouleaux de ${c.lab}">+10</button>
     </span>
   </div>`).join("");
 function render() {
@@ -100,14 +130,37 @@ function render() {
 }
 $("coins").addEventListener("click", e => {
   const b = e.target.closest("button[data-d]"); if (!b) return;
-  counts[b.dataset.k] = Math.max(0, counts[b.dataset.k] + Number(b.dataset.d)); render();
+  counts[b.dataset.k] = Math.max(0, counts[b.dataset.k] + Number(b.dataset.d)); save(); render();
 });
 $("coins").addEventListener("input", e => {
   const i = e.target; if (!i.dataset.k) return;
-  counts[i.dataset.k] = parseInt(i.value.replace(/\D/g, ""), 10) || 0; render();
+  counts[i.dataset.k] = parseInt(i.value.replace(/\D/g, ""), 10) || 0; save(); render();
 });
 $("coins").addEventListener("focusout", render);
 $("coins").addEventListener("focusin", e => { if (e.target.tagName === "INPUT") e.target.select(); });
+// « Suivant » du clavier : passe à la pièce suivante
+$("coins").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  const all = Array.from($("coins").querySelectorAll("input")), i = all.indexOf(e.target);
+  if (i < all.length - 1) all[i + 1].focus(); else e.target.blur();
+});
+
+/* ---------- nouveau comptage (deux appuis pour confirmer) ---------- */
+let armTimer = null;
+$("reset").addEventListener("click", () => {
+  const b = $("reset");
+  if (!b.classList.contains("armed")) {
+    b.classList.add("armed"); b.textContent = "Tout effacer ?";
+    clearTimeout(armTimer);
+    armTimer = setTimeout(() => { b.classList.remove("armed"); b.textContent = "Nouveau comptage"; }, 3000);
+    return;
+  }
+  clearTimeout(armTimer); b.classList.remove("armed"); b.textContent = "Nouveau comptage";
+  for (const c of COINS) counts[c.k] = 0;
+  photos.forEach(p => URL.revokeObjectURL(p.url)); photos.length = 0;
+  save(); render(); renderThumbs(); $("msg").textContent = "";
+});
 
 /* ---------- photos ---------- */
 function renderThumbs() {
@@ -120,10 +173,12 @@ function renderThumbs() {
     d.append(img, x); $("thumbs").append(d);
   });
 }
-$("file").addEventListener("change", e => {
+function addFiles(e) {
   for (const f of e.target.files) photos.push({file: f, url: URL.createObjectURL(f)});
   e.target.value = ""; renderThumbs();
-});
+}
+$("file").addEventListener("change", addFiles);
+$("cam").addEventListener("change", addFiles);
 function toJpeg(p, max = 1800) {
   return new Promise((res, rej) => {
     const img = new Image();
@@ -146,34 +201,73 @@ function toJpeg(p, max = 1800) {
 }
 
 /* ---------- PDF ---------- */
-$("dl").addEventListener("click", async () => {
+async function buildPdf() {
+  const imgs = [];
+  for (const p of photos) imgs.push(await toJpeg(p));
+  const d = new Date();
+  return CashPdf.make(counts, d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), imgs);
+}
+const b64 = data => { let b = ""; for (let i = 0; i < data.length; i += 0x8000) b += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000)); return btoa(b); };
+const subject = name => "Comptage des espèces – Mangos Créteil Soleil – " + name.replace(/^.*_(\d\d-\d\d-\d{4})\.pdf$/, "$1").replace(/-/g, "/");
+
+function canWebShare() {
+  try {
+    return !!(navigator.share && navigator.canShare &&
+      navigator.canShare({files: [new File([new Uint8Array([37])], "test.pdf", {type: "application/pdf"})]}));
+  } catch (e) { return false; }
+}
+function setupButtons() {
+  // Sur Claude, le bouton ouvre le menu de partage (iPhone) ou télécharge : un seul bouton.
+  if (claudeDownloads) { $("send").textContent = "Télécharger / envoyer le PDF"; $("dlrow").hidden = true; }
+  else if (!android && !canWebShare()) { $("send").hidden = true; $("dl").className = "btn go"; }
+}
+setupButtons();
+
+async function run(mode) {
   const msg = $("msg"); msg.textContent = "";
   if (CashPdf.totals(counts).r === 0) { msg.textContent = "Aucun rouleau saisi."; return; }
-  $("dl").disabled = true; msg.textContent = photos.length ? "Préparation du PDF…" : "";
+  $("send").disabled = $("dl").disabled = true;
+  if (photos.length) msg.textContent = "Préparation du PDF…";
   try {
-    const imgs = [];
-    for (const p of photos) imgs.push(await toJpeg(p));
-    const d = new Date();
-    const pdf = CashPdf.make(counts, d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), imgs);
-    if (window.AndroidBridge) {            // appli Android : enregistrement dans Téléchargements
-      let b = "";
-      for (let i = 0; i < pdf.data.length; i += 0x8000) b += String.fromCharCode.apply(null, pdf.data.subarray(i, i + 0x8000));
-      msg.textContent = window.AndroidBridge.savePdf(btoa(b), pdf.name) === "ok"
-        ? "PDF enregistré dans Téléchargements." : "Le PDF n'a pas pu être enregistré. Réessaie.";
+    const pdf = await buildPdf();
+    if (android) {                                   // appli Android
+      const r = mode === "send" && android.sharePdf ? android.sharePdf(b64(pdf.data), pdf.name, subject(pdf.name))
+                                                    : android.savePdf(b64(pdf.data), pdf.name);
+      msg.textContent = r === "ok" ? (mode === "send" ? "" : "PDF enregistré dans Téléchargements.") : "Le PDF n'a pas pu être créé. Réessaie.";
       return;
     }
-    const url = URL.createObjectURL(new Blob([pdf.data], {type: "application/pdf"}));
+    const blob = new Blob([pdf.data], {type: "application/pdf"});
+    if (claudeDownloads) {                           // page hébergée sur Claude
+      try { await claudeDownloads.save({filename: pdf.name, data: blob}); msg.textContent = "PDF prêt."; }
+      catch (e) {
+        msg.textContent = e && e.code === "declined" ? "Annulé." :
+          e && e.code === "host_unavailable" ? "Impossible d'enregistrer ici : ouvre la page dans un navigateur." :
+          "Le PDF n'a pas pu être enregistré. Réessaie.";
+      }
+      return;
+    }
+    if (mode === "send" && canWebShare()) {          // navigateur : menu de partage
+      try {
+        await navigator.share({files: [new File([blob], pdf.name, {type: "application/pdf"})], title: subject(pdf.name)});
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;    // partage annulé
+      }
+    }
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = pdf.name;
     document.body.append(a); a.click(); a.remove();
     msg.textContent = "Si le téléchargement ne démarre pas : ";
     const l = document.createElement("a"); l.href = url; l.target = "_blank"; l.rel = "noopener"; l.textContent = "ouvrir le PDF";
     msg.append(l);
-  } catch {
+  } catch (e) {
     msg.textContent = "Une photo n'a pas pu être lue. Retire-la et réessaie.";
   } finally {
-    $("dl").disabled = false;
+    $("send").disabled = $("dl").disabled = false;
   }
-});
+}
+$("send").addEventListener("click", () => run("send"));
+$("dl").addEventListener("click", () => run("dl"));
 
 render();
 }
