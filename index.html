@@ -217,9 +217,14 @@ function canWebShare() {
   } catch (e) { return false; }
 }
 function setupButtons() {
-  // Sur Claude, le bouton ouvre le menu de partage (iPhone) ou télécharge : un seul bouton.
-  if (claudeDownloads) { $("send").textContent = "Télécharger / envoyer le PDF"; $("dlrow").hidden = true; }
-  else if (!android && !canWebShare()) { $("send").hidden = true; $("dl").className = "btn go"; }
+  const send = $("send"), dl = $("dl"), row = $("dlrow");
+  if (claudeDownloads) {             // sur Claude : un seul bouton (menu de partage sur iPhone)
+    send.hidden = false; send.textContent = "Télécharger / envoyer le PDF"; row.hidden = true;
+  } else if (android || canWebShare()) {
+    send.hidden = false; send.textContent = "Envoyer le PDF"; row.hidden = false; dl.className = "btn small";
+  } else {                           // pas de partage possible : seulement télécharger
+    send.hidden = true; row.hidden = false; dl.className = "btn go";
+  }
 }
 setupButtons();
 
