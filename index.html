@@ -155,6 +155,13 @@ $("dl").addEventListener("click", async () => {
     for (const p of photos) imgs.push(await toJpeg(p));
     const d = new Date();
     const pdf = CashPdf.make(counts, d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), imgs);
+    if (window.AndroidBridge) {            // appli Android : enregistrement dans Téléchargements
+      let b = "";
+      for (let i = 0; i < pdf.data.length; i += 0x8000) b += String.fromCharCode.apply(null, pdf.data.subarray(i, i + 0x8000));
+      msg.textContent = window.AndroidBridge.savePdf(btoa(b), pdf.name) === "ok"
+        ? "PDF enregistré dans Téléchargements." : "Le PDF n'a pas pu être enregistré. Réessaie.";
+      return;
+    }
     const url = URL.createObjectURL(new Blob([pdf.data], {type: "application/pdf"}));
     const a = document.createElement("a"); a.href = url; a.download = pdf.name;
     document.body.append(a); a.click(); a.remove();

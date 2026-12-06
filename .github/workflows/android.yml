@@ -1,0 +1,58 @@
+name: Appli Android (APK)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Mettre la page dans l'appli (pdf.js intégré)
+        run: |
+          mkdir -p android/app/src/main/assets
+          python3 - <<'PY'
+          import re
+          html = open('index.html', encoding='utf-8').read()
+          js = open('pdf.js', encoding='utf-8').read()
+          html, n = re.subn(r'<script src="pdf\.js[^"]*"></script>', lambda m: '<script>\n' + js + '\n</script>', html)
+          assert n == 1, 'balise pdf.js introuvable'
+          open('android/app/src/main/assets/index.html', 'w', encoding='utf-8').write(html)
+          PY
+
+      - name: Compiler l'APK
+        run: |
+          VC=$(( 100 + ${{ github.run_number }} ))
+          sed -i "s/versionCode 1/versionCode $VC/" android/app/build.gradle
+          gradle -p android assembleDebug --no-daemon --stacktrace
+          cp android/app/build/outputs/apk/debug/app-debug.apk Comptage-especes.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Comptage-especes-apk
+          path: Comptage-especes.apk
+
+      - name: Publier l'APK (Release « apk »)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk Comptage-especes.apk \
+            --title "Appli Android – Comptage espèces" \
+            --notes "Télécharger Comptage-especes.apk sur le téléphone Android, puis l'ouvrir pour l'installer." \
+            --target "${{ github.sha }}"

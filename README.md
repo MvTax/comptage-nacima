@@ -18,3 +18,11 @@ Composition des rouleaux (Banque de France) : 1, 2 et 5 cts = 50 pièces ; 10, 2
 
 - `index.html` : l'appli
 - `pdf.js` : création du PDF
+
+## Appli Android
+
+Le dossier `android/` contient une petite appli Android qui affiche la même page.
+À chaque modification sur `main`, GitHub Actions compile l'APK et le publie dans la Release « apk » :
+https://github.com/MvTax/comptage-nacima/releases/tag/apk
+
+Dans l'appli, le PDF est enregistré dans Téléchargements puis ouvert.
