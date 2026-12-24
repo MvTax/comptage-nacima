@@ -107,7 +107,7 @@ function makePdf(dateStr, photos) {
   c.font("Helvetica", 11); c.right(W-M, H-90, STORE);
 
   let y = H-235; const bw = (W-2*M-2*14)/3;
-  [["MONTANT TOTAL", fr(t.v)+" €", true], ["ROULEAUX", fr(t.r,0), false], ["PIÈCES", fr(t.p,0), false]].forEach(([lab, val, main], i) => {
+  [["MONTANT TOTAL", fr(t.v)+" €", true], ["NOMBRE DE ROULEAUX", fr(t.r,0), false], ["NOMBRE DE PIÈCES", fr(t.p,0), false]].forEach(([lab, val, main], i) => {
     const x = M + i*(bw+14);
     c.fill(main ? navy : soft); c.rrect(x, y, bw, 78, 8, false);
     c.fill(main ? "#C9D1E3" : grey); c.font("Helvetica-Bold", 8.5); c.text(x+16, y+56, lab);
@@ -117,12 +117,17 @@ function makePdf(dateStr, photos) {
   y -= 38;
   c.fill(navy); c.font("Helvetica-Bold", 13); c.text(M, y, "Détail par valeur");
   y -= 18;
-  const R = [M+190, M+280, M+340, M+400, W-M-10];
-  c.fill(soft); c.rect(M, y-24, W-2*M, 24);
-  c.fill(grey); c.font("Helvetica-Bold", 8.5);
-  c.text(M+10, y-15, "PIÈCE");
-  ["PIÈCES / ROULEAU", "VALEUR ROULEAU", "ROULEAUX", "PIÈCES", "MONTANT"].forEach((h, j) => c.right(R[j], y-15, h));
-  y -= 24;
+  const R = [M+175, M+265, M+340, M+410, W-M-10];
+  // en-têtes sur deux lignes
+  const HEAD = [["VALEUR", "DE LA PIÈCE"], ["PIÈCES", "PAR ROULEAU"], ["VALEUR", "D'UN ROULEAU"],
+                ["NOMBRE", "DE ROULEAUX"], ["NOMBRE", "DE PIÈCES"], ["MONTANT", "TOTAL"]];
+  c.fill(soft); c.rect(M, y-34, W-2*M, 34);
+  c.fill(grey); c.font("Helvetica-Bold", 7.5);
+  HEAD.forEach(([a, b], j) => {
+    if (j === 0) { c.text(M+10, y-14, a); c.text(M+10, y-24, b); }
+    else { c.right(R[j-1], y-14, a); c.right(R[j-1], y-24, b); }
+  });
+  y -= 34;
   const rh = 32;
   for (const r of rows) {
     const q = counts[r.k] || 0, col = r.col, edge = col === "#E6E6E6" ? "#BBBBBB" : col;
